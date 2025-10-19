@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎮 Mini Juegos JavaScript</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      text-align: center;
+      background: #1e1e1e;
+      color: #fff;
+    }
+
+    h1 {
+      margin-top: 20px;
+    }
+
+    #menu button {
+      display: block;
+      margin: 10px auto;
+      padding: 12px 20px;
+      font-size: 18px;
+      background: #333;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    #menu button:hover {
+      background: #555;
+    }
+
+    .juego {
+      display: none;
+      margin-top: 20px;
+    }
+
+    .volver {
+      margin-top: 15px;
+      padding: 10px 20px;
+      background: crimson;
+      border: none;
+      color: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    #snakeCanvas {
+      background: #111;
+      border: 2px solid #fff;
+    }
+
+    /* Memorama */
+    .tablero {
+      display: grid;
+      grid-template-columns: repeat(4, 80px);
+      grid-gap: 10px;
+      justify-content: center;
+    }
+
+    .carta {
+      width: 80px;
+      height: 80px;
+      background: #444;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 2em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: transparent;
+    }
+
+    .carta.volteada {
+      background: #fff;
+      color: #000;
+    }
+
+    /* Juego de salto */
+    #game {
+      width: 400px;
+      height: 200px;
+      margin: 0 auto;
+      background: #222;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid #fff;
+    }
+
+    #personaje {
+      width: 30px;
+      height: 30px;
+      background: lime;
+      position: absolute;
+      bottom: 0;
+      left: 50px;
+    }
+
+    #obstaculo {
+      width: 20px;
+      height: 40px;
+      background: red;
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      animation: mover 1.5s infinite linear;
+    }
+
+    @keyframes mover {
+      0% { right: 0; }
+      100% { right: 400px; }
+    }
+
+    .saltar {
+      animation: saltar 0.5s ease;
+    }
+
+    @keyframes saltar {
+      0% { bottom: 0; }
+      50% { bottom: 80px; }
+      100% { bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+  <h1>🎮 Mini Juegos JavaScript</h1>
+
+  <!-- Menú principal -->
+  <div id="menu">
+    <button onclick="abrirJuego('piedraPapelTijera')">🪨 Piedra, Papel o Tijera</button>
+    <button onclick="abrirJuego('snake')">🐍 Snake</button>
+    <button onclick="abrirJuego('adivinaNumero')">🎯 Adivina el Número</button>
+    <button onclick="abrirJuego('memorama')">🧩 Memorama</button>
+    <button onclick="abrirJuego('salto')">🏃 Juego de Salto</button>
+  </div>
+
+  <!-- Piedra, Papel o Tijera -->
+  <section id="piedraPapelTijera" class="juego">
+    <h2>🪨 Piedra, Papel o Tijera</h2>
+    <div>
+      <button onclick="jugar('piedra')">Piedra</button>
+      <button onclick="jugar('papel')">Papel</button>
+      <button onclick="jugar('tijera')">Tijera</button>
+    </div>
+    <p id="resultado"></p>
+    <button class="volver" onclick="volverMenu()">Volver al menú</button>
+  </section>
+
+  <!-- Snake -->
+  <section id="snake" class="juego">
+    <h2>🐍 Snake</h2>
+    <canvas id="snakeCanvas" width="400" height="400"></canvas>
+    <button class="volver" onclick="volverMenu()">Volver al menú</button>
+  </section>
+
+  <!-- Adivina el Número -->
+  <section id="adivinaNumero" class="juego">
+    <h2>🎯 Adivina el Número</h2>
+    <p>Intenta adivinar un número entre 1 y 100</p>
+    <input type="number" id="intento" placeholder="Tu número">
+    <button onclick="verificarNumero()">Probar</button>
+    <p id="mensaje"></p>
+    <button class="volver" onclick="volverMenu()">Volver al menú</button>
+  </section>
+
+  <!-- Memorama -->
+  <section id="memorama" class="juego">
+    <h2>🧩 Memorama</h2>
+    <div id="tablero" class="tablero"></div>
+    <button class="volver" onclick="volverMenu()">Volver al menú</button>
+  </section>
+
+  <!-- Juego de Salto -->
+  <section id="salto" class="juego">
+    <h2>🏃 Juego de Salto</h2>
+    <div id="game">
+      <div id="personaje"></div>
+      <div id="obstaculo"></div>
+    </div>
+    <p>Presiona cualquier tecla para saltar</p>
+    <button class="volver" onclick="volverMenu()">Volver al menú</button>
+  </section>
+
+  <script>
+    // --- Navegación entre juegos ---
+    function abrirJuego(id) {
+      document.getElementById('menu').style.display = 'none';
+      document.querySelectorAll('.juego').forEach(j => j.style.display = 'none');
+      document.getElementById(id).style.display = 'block';
+      if (id === 'snake') iniciarSnake();
+      if (id === 'memorama') iniciarMemorama();
+    }
+
+    function volverMenu() {
+      location.reload();
+    }
+
+    // --- Piedra, Papel o Tijera ---
+    function jugar(eleccionJugador) {
+      const opciones = ['piedra', 'papel', 'tijera'];
+      const eleccionPC = opciones[Math.floor(Math.random() * 3)];
+      let resultado = '';
+
+      if (eleccionJugador === eleccionPC) resultado = 'Empate 😐';
+      else if (
+        (eleccionJugador === 'piedra' && eleccionPC === 'tijera') ||
+        (eleccionJugador === 'tijera' && eleccionPC === 'papel') ||
+        (eleccionJugador === 'papel' && eleccionPC === 'piedra')
+      ) resultado = '¡Ganaste! 😎';
+      else resultado = 'Perdiste 😭';
+
+      document.getElementById('resultado').textContent =
+        `Tú: ${eleccionJugador} | PC: ${eleccionPC} → ${resultado}`;
+    }
+
+    // --- Adivina el número ---
+    let numeroSecreto = Math.floor(Math.random() * 100) + 1;
+    function verificarNumero() {
+      const intento = Number(document.getElementById('intento').value);
+      const mensaje = document.getElementById('mensaje');
+      if (intento === numeroSecreto) mensaje.textContent = '🎉 ¡Adivinaste el número!';
+      else if (intento > numeroSecreto) mensaje.textContent = '📉 Demasiado alto.';
+      else mensaje.textContent = '📈 Demasiado bajo.';
+    }
+
+    // --- Snake ---
+    let snakeInterval;
+    function iniciarSnake() {
+      const canvas = document.getElementById('snakeCanvas');
+      const ctx = canvas.getContext('2d');
+      const box = 20;
+      let snake = [{ x: 9 * box, y: 10 * box }];
+      let food = {
+        x: Math.floor(Math.random() * 19 + 1) * box,
+        y: Math.floor(Math.random() * 19 + 1) * box
+      };
+      let dir;
+
+      document.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft' && dir !== 'RIGHT') dir = 'LEFT';
+        if (e.key === 'ArrowUp' && dir !== 'DOWN') dir = 'UP';
+        if (e.key === 'ArrowRight' && dir !== 'LEFT') dir = 'RIGHT';
+        if (e.key === 'ArrowDown' && dir !== 'UP') dir = 'DOWN';
+      });
+
+      function dibujar() {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, 400, 400);
+
+        for (let i = 0; i < snake.length; i++) {
+          ctx.fillStyle = i === 0 ? 'lime' : 'white';
+          ctx.fillRect(snake[i].x, snake[i].y, box, box);
+        }
+
+        ctx.fillStyle = 'red';
+        ctx.fillRect(food.x, food.y, box, box);
+
+        let headX = snake[0].x;
+        let headY = snake[0].y;
+
+        if (dir === 'LEFT') headX -= box;
+        if (dir === 'UP') headY -= box;
+        if (dir === 'RIGHT') headX += box;
+        if (dir === 'DOWN') headY += box;
+
+        if (headX === food.x && headY === food.y) {
+          food = {
+            x: Math.floor(Math.random() * 19 + 1) * box,
+            y: Math.floor(Math.random() * 19 + 1) * box
+          };
+        } else snake.pop();
+
+        const newHead = { x: headX, y: headY };
+        if (
+          headX < 0 || headX >= 400 || headY < 0 || headY >= 400 ||
+          snake.some(seg => seg.x === newHead.x && seg.y === newHead.y)
+        ) {
+          clearInterval(snakeInterval);
+          alert('💀 Juego terminado');
+          volverMenu();
+        }
+
+        snake.unshift(newHead);
+      }
+
+      clearInterval(snakeInterval);
+      snakeInterval = setInterval(dibujar, 100);
+    }
+
+    // --- Memorama ---
+    let cartas, volteadas = [], bloqueo = false;
+    function iniciarMemorama() {
+      const tablero = document.getElementById('tablero');
+      const emojis = ['🐱','🐶','🐭','🐹','🐸','🐵','🐰','🐻'];
+      cartas = [...emojis, ...emojis].sort(() => 0.5 - Math.random());
+      tablero.innerHTML = '';
+      cartas.forEach((emoji, i) => {
+        const carta = document.createElement('div');
+        carta.classList.add('carta');
+        carta.dataset.valor = emoji;
+        carta.onclick = () => voltearCarta(carta);
+        tablero.appendChild(carta);
+      });
+    }
+
+    function voltearCarta(carta) {
+      if (bloqueo || carta.classList.contains('volteada')) return;
+      carta.classList.add('volteada');
+      carta.textContent = carta.dataset.valor;
+      volteadas.push(carta);
+      if (volteadas.length === 2) {
+        bloqueo = true;
+        setTimeout(() => {
+          if (volteadas[0].dataset.valor !== volteadas[1].dataset.valor) {
+            volteadas.forEach(c => {
+              c.classList.remove('volteada');
+              c.textContent = '';
+            });
+          }
+          volteadas = [];
+          bloqueo = false;
+        }, 800);
+      }
+    }
+
+    // --- Juego de Salto ---
+    const personaje = document.getElementById('personaje');
+    const obstaculo = document.getElementById('obstaculo');
+    document.addEventListener('keydown', () => saltar());
+
+    function saltar() {
+      if (personaje.classList.contains('saltar')) return;
+      personaje.classList.add('saltar');
+      setTimeout(() => personaje.classList.remove('saltar'), 500);
+    }
+
+    setInterval(() => {
+      const pjTop = parseInt(window.getComputedStyle(personaje).getPropertyValue('bottom')) || 0;
+      const obsLeft = parseInt(window.getComputedStyle(obstaculo).getPropertyValue('right')) || 0;
+      if (obsLeft > 340 && obsLeft < 360 && pjTop < 40) {
+        alert('💥 Perdiste');
+        volverMenu();
+      }
+    }, 10);
+  </script>
+</body>
+</html>
